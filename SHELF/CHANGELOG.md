@@ -2,9 +2,13 @@
 
 All notable changes to Shelf. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.14.0
 
 ### Added
+
+- Choose a drive or folder in **Settings → Storage**. Shelf copies the database, thumbnails, and backgrounds to the selected location when it restarts. The previous copy and the original documents stay in place.
+- Open **Indexing report** in the sidebar to see the paths and reasons for skipped, missing, or unreadable files.
+- Catalog MP3, FLAC, MKV, and CBR files. Play audio and video in Shelf when the codec is supported, or use the default system app. CBR archives open with the system's comic reader.
 
 - On Linux (.deb), a new version now downloads inside Shelf: click **Download** in Settings → Updates (or in the notice), watch the progress bar, then **Install and restart**. The file comes from the GitHub release, its checksum is verified, and installing asks for your password through the system prompt.
 
@@ -12,6 +16,11 @@ All notable changes to Shelf. Versions follow [Semantic Versioning](https://semv
 
 - Word documents (.docx) now open as pages that look like the original: fonts, colours, alignment, spacing, table borders and shading, numbered lists, headers and footers, and footnotes. Zoom scales the pages. A document that cannot be laid out this way still opens in the simple view.
 - PowerPoint presentations (.pptx) now open as slides that look like the original: every shape in its place with its outline, fill and line, the slide background and the template's graphics, text with its fonts, colours, bullets and spacing, tables with their style, pictures (cropped, round), groups and SmartArt. Speaker notes follow each slide, and zoom scales the slides. Charts show as a labelled box, and pictures in formats Chromium cannot show (EMF, WMF) are left out.
+
+### Fixed
+
+- Library filters and full-text search run in a background worker to keep typing responsive on large indexes.
+- File-opening failures show an error in the reader. Oversized files are checked before they are loaded into memory.
 
 ## 0.13.1
 

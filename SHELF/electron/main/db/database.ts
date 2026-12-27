@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3'
-import { app } from 'electron'
+import { libraryDataDir } from '../paths'
 import { existsSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { t as tx } from '../../../shared/i18n'
@@ -8,7 +8,7 @@ import { MIGRATIONS } from './migrations'
 let db: Database.Database | null = null
 
 export function dbPath(): string {
-  return join(app.getPath('userData'), 'shelf.db')
+  return join(libraryDataDir(), 'shelf.db')
 }
 
 export function openDatabase(): Database.Database {
@@ -22,6 +22,13 @@ export function openDatabase(): Database.Database {
   migrate(instance)
   db = instance
   return instance
+}
+
+export function openQueryDatabase(path: string): void {
+  const instance = new Database(path, { readonly: true, fileMustExist: true })
+  instance.pragma('busy_timeout = 5000')
+  registerFunctions(instance)
+  db = instance
 }
 
 /** SQL functions Shelf's queries use. */

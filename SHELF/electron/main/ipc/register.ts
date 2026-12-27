@@ -5,12 +5,13 @@ import { execFile } from 'node:child_process'
 import { join, win32 } from 'node:path'
 import { z } from 'zod'
 import type { InvokeChannel, InvokeMap } from '../../../shared/ipc'
-import type { AppInfo, DocType, StorageStats } from '../../../shared/types'
+import type { AppInfo, DocType, ScanIssue, StorageStats } from '../../../shared/types'
 import { DOC_TYPES, METADATA_FIELDS, METADATA_MAX } from '../../../shared/types'
 import { extensionsFor } from '../services/text'
 import { dbPath, getDb } from '../db/database'
 import { notifyChanged } from '../events'
-import { thumbsDir } from '../paths'
+import { libraryDataDir, thumbsDir } from '../paths'
+import { stageStorageMove } from '../services/storageLocation'
 import * as docs from '../services/documents'
 import * as lib from '../services/library'
 import * as org from '../services/organize'
@@ -21,7 +22,7 @@ import { readOcrLayout } from '../services/ocrResults'
 import * as stats from '../services/stats'
 import * as ocr from '../services/ocr'
 import * as appearance from '../services/appearance'
-import { search, searchPassages } from '../services/search'
+import { runQuery } from '../services/queryWorker'
 import { highlightLink, passageLink, resolveReaderLink } from '../services/readerLinks'
 import { documentQuery, getSession, getSettings, resetSettings, sessionSchema, setSession, setSettings, settingsPatchSchema } from '../services/settings'
 import { checkForUpdates, downloadUpdate, getUpdateStatus, installUpdate, openUpdatePage, scheduleUpdateChecks } from '../services/updater'
@@ -151,6 +152,21 @@ export function registerIpc(): void {
     clipboard.writeText(passageLink(documentId, anchor))
   })
 
+  handle('storage:choose', null, async (e) => {
+    const owner = windowOf(e)
+    const options: Electron.OpenDialogOptions = {
+      title: tx('Choose a drive or folder for the Shelf library'),
+      properties: ['openDirectory', 'createDirectory'],
+      defaultPath: libraryDataDir()
+    }
+    const result = await (owner ? dialog.showOpenDialog(owner, options) : dialog.showOpenDialog(options))
+    if (result.canceled || !result.filePaths[0]) return
+    if (stageStorageMove(result.filePaths[0])) {
+      app.relaunch()
+      app.quit()
+    }
+  })
+
   /* Backup & restore */
   const backupFilter = (): Electron.FileFilter => ({ name: tx('Shelf backup'), extensions: [BACKUP_EXTENSION] })
   handle('backup:create', null, async (e) => {
@@ -162,14 +178,14 @@ export function registerIpc(): void {
     }
     const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
     if (res.canceled || !res.filePath) return null
-    return createBackup(getDb(), app.getPath('userData'), res.filePath, app.getVersion())
+    return createBackup(getDb(), libraryDataDir(), res.filePath, app.getVersion())
   })
   handle('backup:restore', null, async (e) => {
     const win = windowOf(e)
     const opts: Electron.OpenDialogOptions = { title: tx('Restore a backup'), properties: ['openFile'], filters: [backupFilter()] }
     const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
     if (res.canceled || !res.filePaths[0]) return false
-    const summary = await stageRestore(res.filePaths[0], app.getPath('userData'))
+    const summary = await stageRestore(res.filePaths[0], libraryDataDir())
     const made = new Date(summary.createdAt).toLocaleString(getLocale())
     const confirm: Electron.MessageBoxOptions = {
       type: 'warning',
@@ -196,7 +212,7 @@ export function registerIpc(): void {
     }
     const answer = win ? await dialog.showMessageBox(win, confirm) : await dialog.showMessageBox(confirm)
     if (answer.response !== 0) {
-      cancelPendingRestore(app.getPath('userData'))
+      cancelPendingRestore(libraryDataDir())
       return false
     }
     app.relaunch()
@@ -328,9 +344,21 @@ export function registerIpc(): void {
   /* Scanning */
   handle('scan:cancel', null, () => lib.scanner.cancel())
   handle('scan:status', null, () => lib.scanner.status())
+  handle('scan:issues', z.tuple([z.number().int().nonnegative()]), (_e, offset) =>
+    getDb().prepare(`
+      SELECT path, reason FROM (
+        SELECT path, reason FROM scan_issues
+        UNION
+        SELECT path, CASE WHEN missing = 1 THEN 'File is unavailable.'
+          ELSE COALESCE(index_error, 'Indexing skipped.') END AS reason
+        FROM documents WHERE missing = 1 OR index_status IN ('failed', 'skipped')
+      )
+      ORDER BY path, reason LIMIT 101 OFFSET ?
+    `).all(offset) as ScanIssue[]
+  )
 
   /* Documents */
-  handle('docs:query', z.tuple([documentQuery]), (_e, q) => docs.queryDocuments(q))
+  handle('docs:query', z.tuple([documentQuery]), (_e, q) => runQuery('documents', q))
   handle('docs:facets', null, () => docs.getFacets())
   handle('docs:get', z.tuple([ids]), (_e, list) => docs.getDocuments(list))
   handle('docs:details', z.tuple([id]), (_e, d) => docs.getDetails(d))
@@ -725,8 +753,8 @@ export function registerIpc(): void {
         limit: z.number().int().min(1).max(300).optional()
       })
     ]),
-    (_e, q) => search(q)
+    (_e, q) => runQuery('search', q)
   )
   handle('search:rebuild', null, () => lib.rebuildFts())
-  handle('search:passages', z.tuple([id, z.string().max(500), z.number().int().min(0).max(6_000_000)]), (_e, documentId, q, offset) => searchPassages(documentId, q, offset))
+  handle('search:passages', z.tuple([id, z.string().max(500), z.number().int().min(0).max(6_000_000)]), (_e, documentId, q, offset) => runQuery('passages', { documentId, q, offset }))
 }

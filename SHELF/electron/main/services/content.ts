@@ -1,16 +1,25 @@
 // Loads document content for the reader. Files are only ever resolved by library id, never by renderer-supplied path.
-import { readFile, access } from 'node:fs/promises'
+import { readFile, access, stat } from 'node:fs/promises'
 import { getDb } from '../db/database'
 import { notifyChanged } from '../events'
 import { decodeText } from './text'
 import { convertFile, isConverted } from '../formats'
 import { comicPages, displayableImage, imagePageCount, openComic } from '../formats/images'
 import type JSZip from 'jszip'
-import { stat } from 'node:fs/promises'
 import type { DocContent, DocType, SlideDeck, TableReadingTarget } from '../../../shared/types'
 import { t as tx } from '../../../shared/i18n'
 
 const MAX_READ_BYTES = 1024 * 1024 * 1024
+
+async function checkSize(path: string, limit = MAX_READ_BYTES): Promise<void> {
+  const file = await stat(path)
+  if (!file.isFile()) throw new Error(tx('This path no longer points to a regular file.'))
+  if (file.size > limit) {
+    throw new Error(limit === MAX_READ_BYTES
+      ? tx('This file is too large to open (over 1 GB).')
+      : tx('This text file is too large to display (over 64 MB).'))
+  }
+}
 
 async function resolveDoc(id: number): Promise<{ path: string; type: DocType }> {
   const row = getDb().prepare('SELECT path, type, missing FROM documents WHERE id = ?').get(id) as
@@ -44,6 +53,7 @@ export async function readPdfData(id: number): Promise<Uint8Array> {
   const { path, type } = await resolveDoc(id)
   if (type !== 'pdf') throw new Error(tx('Not a PDF document.'))
   try {
+    await checkSize(path)
     const buf = await readFile(path)
     if (buf.byteLength === 0) throw new Error(tx('This PDF file is empty.'))
     if (buf.byteLength > MAX_READ_BYTES) throw new Error(tx('This PDF is too large to open (over 1 GB).'))
@@ -57,6 +67,7 @@ export async function readEpubData(id: number): Promise<Uint8Array> {
   const { path, type } = await resolveDoc(id)
   if (type !== 'epub') throw new Error(tx('Not an EPUB book.'))
   try {
+    await checkSize(path)
     const buf = await readFile(path)
     if (buf.byteLength === 0) throw new Error(tx('This EPUB file is empty.'))
     if (buf.byteLength > MAX_READ_BYTES) throw new Error(tx('This EPUB is too large to open (over 1 GB).'))
@@ -70,6 +81,7 @@ export async function readDocxData(id: number): Promise<Uint8Array> {
   const { path, type } = await resolveDoc(id)
   if (type !== 'docx') throw new Error(tx('Not a Word document.'))
   try {
+    await checkSize(path)
     const buf = await readFile(path)
     if (buf.byteLength === 0) throw new Error(tx('This Word document appears to be corrupted or is not a valid .docx file.'))
     if (buf.byteLength > MAX_READ_BYTES) throw new Error(tx('This file is too large to open (over 1 GB).'))
@@ -83,6 +95,7 @@ export async function readSlides(id: number): Promise<SlideDeck> {
   const { path, type } = await resolveDoc(id)
   if (type !== 'pptx') throw new Error(tx('Not a PowerPoint presentation.'))
   try {
+    await checkSize(path)
     const buf = await readFile(path)
     if (buf.byteLength === 0) throw new Error(tx('This presentation appears to be corrupted or is not a valid .pptx file.'))
     if (buf.byteLength > MAX_READ_BYTES) throw new Error(tx('This file is too large to open (over 1 GB).'))
@@ -112,6 +125,7 @@ async function comic(path: string): Promise<{ zip: JSZip; pages: string[] }> {
 }
 
 async function readPicture(path: string): Promise<Uint8Array> {
+  await checkSize(path)
   const buf = await readFile(path)
   if (buf.byteLength === 0) throw new Error(tx('This picture file is empty.'))
   return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength)
@@ -150,6 +164,7 @@ export async function readContent(id: number, target?: TableReadingTarget): Prom
   const { path, type } = await resolveDoc(id)
   try {
     if (type === 'docx') {
+      await checkSize(path)
       const mammoth = await import('mammoth')
       const res = await mammoth.convertToHtml(
         { path },
@@ -169,6 +184,7 @@ export async function readContent(id: number, target?: TableReadingTarget): Prom
       return { kind: 'html', html: c.html, warnings: c.warnings.slice(0, 5), assets: c.assets }
     }
     if (type === 'txt' || type === 'md') {
+      await checkSize(path, 64 * 1024 * 1024)
       const buf = await readFile(path)
       if (buf.byteLength > 64 * 1024 * 1024) throw new Error(tx('This text file is too large to display (over 64 MB).'))
       const { text, encoding } = decodeText(buf)

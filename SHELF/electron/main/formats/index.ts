@@ -1,6 +1,6 @@
 // Formats Shelf converts to HTML itself, for both the indexer (text, metadata, cover) and the reader (HTML).
 // Each converter is loaded only when a file of its type is read.
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import type { DocType, TableReadingTarget } from '../../../shared/types'
 import { t as tx } from '../../../shared/i18n'
 import { FormatError, type Converted } from './types'
@@ -13,6 +13,9 @@ export const isConverted = (t: DocType): t is ConvertedType => CONVERTED_TYPES.i
 const MAX_BYTES = 300 * 1024 * 1024
 
 export async function convertFile(path: string, type: ConvertedType, target?: TableReadingTarget): Promise<Converted> {
+  const file = await stat(path)
+  if (!file.isFile()) throw new FormatError(tx('This path no longer points to a regular file.'))
+  if (file.size > MAX_BYTES) throw new FormatError(tx('This file is too large to open (over 300 MB).'))
   const bytes = await readFile(path)
   if (bytes.byteLength > MAX_BYTES) throw new FormatError(tx('This file is too large to open (over 300 MB).'))
   const data = new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)

@@ -1,6 +1,6 @@
 // Appearance Studio persistence: validated state in the settings table, local background images,
 // and plain-text import/export of themes and CSS. Nothing here ever executes user content.
-import { app } from 'electron'
+import { libraryDataDir } from '../paths'
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
@@ -94,7 +94,7 @@ export function setAppearance(state: AppearanceState): AppearanceState {
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024
 
 export function backgroundsDir(): string {
-  const dir = join(app.getPath('userData'), 'backgrounds')
+  const dir = join(libraryDataDir(), 'backgrounds')
   mkdirSync(dir, { recursive: true })
   return dir
 }

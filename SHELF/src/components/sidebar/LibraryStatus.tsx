@@ -1,5 +1,9 @@
+import { useEffect, useState } from 'react'
+import { Dialog } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import type { ScanIssue } from '@shared/types'
 import { CheckCircle2, X } from 'lucide-react'
-import { api } from '@/lib/api'
+import { api, errorMessage } from '@/lib/api'
 import { plural } from '@/lib/utils'
 import { useApp } from '@/stores/app'
 import { Spinner, Tip } from '@/components/ui/misc'
@@ -8,6 +12,7 @@ import { getLocale, t as tx } from '@shared/i18n'
 export function LibraryStatus({ total }: { total: number }) {
   const scan = useApp((s) => s.scan)
   const busy = scan.phase !== 'idle'
+  const [showIssues, setShowIssues] = useState(false)
 
   if (!busy) {
     return (
@@ -16,6 +21,8 @@ export function LibraryStatus({ total }: { total: number }) {
         <span className="truncate">
           {plural(total, 'document')} · {scan.operation === 'Cancelled' ? tx('Scan cancelled') : tx('Up to date')}
         </span>
+        <button className="ml-auto shrink-0 underline hover:text-fg" onClick={() => setShowIssues(true)}>{tx('Indexing report')}</button>
+        {showIssues && <IndexingReport onClose={() => setShowIssues(false)} />}
       </div>
     )
   }
@@ -66,5 +73,50 @@ export function LibraryStatus({ total }: { total: number }) {
         </p>
       )}
     </div>
+  )
+}
+
+const PAGE_SIZE = 100
+
+function IndexingReport({ onClose }: { onClose: () => void }) {
+  const [offset, setOffset] = useState(0)
+  const [issues, setIssues] = useState<ScanIssue[] | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let current = true
+    void api('scan:issues', offset).then((rows) => {
+      if (current) setIssues(rows)
+    }).catch((e) => {
+      if (current) setError(errorMessage(e))
+    })
+    return () => { current = false }
+  }, [offset])
+
+  const move = (next: number): void => {
+    setIssues(null)
+    setError('')
+    setOffset(next)
+  }
+
+  return (
+    <Dialog open onOpenChange={(open) => { if (!open) onClose() }} title={tx('Indexing report')}
+      description={tx('Files and folders that were skipped, unavailable, or could not be indexed.')}
+      className="w-[720px]"
+      footer={<>
+        <Button disabled={offset === 0 || (!issues && !error)} onClick={() => move(offset - PAGE_SIZE)}>{tx('Previous')}</Button>
+        <Button disabled={!issues || issues.length <= PAGE_SIZE} onClick={() => move(offset + PAGE_SIZE)}>{tx('Next')}</Button>
+      </>}
+    >
+      {error ? <p role="alert">{error}</p> : !issues ? <Spinner className="size-5" /> : issues.length === 0
+        ? <p>{tx('No indexing issues recorded.')}</p>
+        : <ul className="max-h-[50vh] select-text divide-y divide-line overflow-auto">
+          {issues.slice(0, PAGE_SIZE).map(({ path, reason }) => (
+            <li key={JSON.stringify([path, reason])} className="py-2">
+              <p className="break-all font-mono text-xs text-fg">{path}</p>
+              <p className="text-xs text-muted">{tx(reason)}</p>
+            </li>
+          ))}
+        </ul>}
+    </Dialog>
   )
 }

@@ -1,5 +1,7 @@
+import { Component, type ReactNode } from 'react'
+import { errorMessage } from '@/lib/api'
 import { Link2, Trash2, TriangleAlert } from 'lucide-react'
-import { relink, removeDocs } from '@/lib/actions'
+import { openExternal, relink, removeDocs } from '@/lib/actions'
 import { useLibrary } from '@/stores/library'
 import { useTabs } from '@/stores/tabs'
 import { Button } from '@/components/ui/button'
@@ -46,9 +48,40 @@ export function ReaderHost({ tabId }: { tabId?: string }) {
     )
   // A relink or a refreshed file revision must not resolve a passage against the old reader contents.
   const key = `${tab.id}:${doc.path}:${doc.modifiedAt}`
-  if (doc.type === 'pdf') return <PdfReader key={key} tab={tab} doc={doc} />
-  if (doc.type === 'epub') return <EpubReader key={key} tab={tab} doc={doc} />
-  if (doc.type === 'video') return <VideoReader key={key} doc={doc} />
-  if (IMAGE_TYPES.includes(doc.type)) return <ImageReader key={key} tab={tab} doc={doc} />
-  return <FlowReader key={key} tab={tab} doc={doc} />
+  if (doc.type === 'cbr') {
+    return (
+      <EmptyState icon={<TriangleAlert />} title={doc.title || doc.name}
+        action={<Button variant="primary" onClick={() => void openExternal(doc.id)}>{tx('Open in default app')}</Button>}
+      >
+        {tx('Open this CBR archive with your system comic reader.')}
+      </EmptyState>
+    )
+  }
+
+  let reader: ReactNode
+  if (doc.type === 'pdf') reader = <PdfReader tab={tab} doc={doc} />
+  else if (doc.type === 'epub') reader = <EpubReader tab={tab} doc={doc} />
+  else if (doc.type === 'video' || doc.type === 'audio') reader = <VideoReader doc={doc} />
+  else if (IMAGE_TYPES.includes(doc.type)) reader = <ImageReader tab={tab} doc={doc} />
+  else reader = <FlowReader tab={tab} doc={doc} />
+  return <ReaderBoundary key={key} docId={doc.id}>{reader}</ReaderBoundary>
+}
+
+class ReaderBoundary extends Component<{ docId: number; children: ReactNode }, { error: string | null }> {
+  state: { error: string | null } = { error: null }
+
+  static getDerivedStateFromError(error: unknown): { error: string } {
+    return { error: errorMessage(error) }
+  }
+
+  render() {
+    if (this.state.error === null) return this.props.children
+    return (
+      <EmptyState icon={<TriangleAlert />} title={tx('Could not open this file')}
+        action={<Button onClick={() => void openExternal(this.props.docId)}>{tx('Open in default app')}</Button>}
+      >
+        {this.state.error}
+      </EmptyState>
+    )
+  }
 }

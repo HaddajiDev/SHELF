@@ -19,7 +19,9 @@ export type DocType =
   | 'image'
   | 'cbz'
   | 'video'
-export const DOC_TYPES: DocType[] = ['pdf', 'epub', 'mobi', 'fb2', 'docx', 'odt', 'rtf', 'pptx', 'xlsx', 'csv', 'html', 'md', 'txt', 'image', 'cbz', 'video']
+  | 'audio'
+  | 'cbr'
+export const DOC_TYPES: DocType[] = ['pdf', 'epub', 'mobi', 'fb2', 'docx', 'odt', 'rtf', 'pptx', 'xlsx', 'csv', 'html', 'md', 'txt', 'image', 'cbz', 'video', 'audio', 'cbr']
 export const DOC_TYPE_LABEL: Record<DocType, string> = {
   pdf: 'PDF',
   epub: 'EPUB',
@@ -36,16 +38,30 @@ export const DOC_TYPE_LABEL: Record<DocType, string> = {
   pptx: 'PowerPoint',
   image: 'Image',
   cbz: 'Comic (CBZ)',
-  video: 'Video'
+  video: 'Video',
+  audio: 'Audio',
+  cbr: 'Comic (CBR)'
 }
 export const VIDEO_MIME: Readonly<Partial<Record<string, string>>> = {
   '.mp4': 'video/mp4',
   '.m4v': 'video/mp4',
-  '.webm': 'video/webm'
+  '.webm': 'video/webm',
+  '.mkv': 'video/x-matroska'
+}
+export const AUDIO_MIME: Readonly<Partial<Record<string, string>>> = {
+  '.mp3': 'audio/mpeg',
+  '.flac': 'audio/flac',
+  '.m4a': 'audio/mp4',
+  '.m4b': 'audio/mp4',
+  '.ogg': 'audio/ogg',
+  '.opus': 'audio/ogg',
+  '.wav': 'audio/wav'
 }
 /** File extensions Shelf reads, and the type each one is stored as. */
 export const SUPPORTED_EXT: Record<string, DocType> = {
   ...Object.fromEntries(Object.keys(VIDEO_MIME).map((ext) => [ext, 'video'])),
+  ...Object.fromEntries(Object.keys(AUDIO_MIME).map((ext) => [ext, 'audio'])),
+  '.cbr': 'cbr',
   '.pdf': 'pdf',
   '.epub': 'epub',
   '.docx': 'docx',
@@ -99,7 +115,9 @@ export const DOC_TYPE_TITLE: Record<DocType, string> = {
   pptx: 'Presentations',
   image: 'Images',
   cbz: 'Comics',
-  video: 'Videos'
+  video: 'Videos',
+  audio: 'Audio',
+  cbr: 'CBR Comics'
 }
 /** Always listed in the sidebar; the other types appear once the library holds one. */
 export const CLASSIC_TYPES: readonly DocType[] = ['pdf', 'epub', 'docx', 'txt', 'md']
@@ -583,6 +601,11 @@ export interface LinkDestination {
 }
 
 export type ScanPhase = 'idle' | 'scanning' | 'indexing' | 'cancelling'
+
+export interface ScanIssue {
+  path: string
+  reason: string
+}
 
 export interface ScanProgress {
   phase: ScanPhase

@@ -261,7 +261,9 @@ export function SettingsView() {
 
           <Card id="Storage" title={tx('Storage')}>
             <Row label={tx('Database location')} hint={<span className="select-text break-all font-mono">{info?.dbPath}</span>}>
-              <span />
+              <Button size="sm" onClick={() => void api('storage:choose').catch((e) => toast.error(errorMessage(e)))}>
+                {tx('Choose drive or folder and restart')}
+              </Button>
             </Row>
             <Row label={tx('Indexed library')}>
               <span className="text-xs text-muted">

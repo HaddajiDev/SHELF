@@ -1,6 +1,6 @@
 // Runs in a worker thread: extracts text (and a first-page thumbnail for PDFs) without blocking the main process.
 import { parentPort } from 'node:worker_threads'
-import { readFile, writeFile } from 'node:fs/promises'
+import { open, readFile, writeFile } from 'node:fs/promises'
 import { pathToFileURL } from 'node:url'
 import { existsSync, writeFileSync } from 'node:fs'
 import { decodeText, normalizeIndexedText as normalizeSpace } from '../services/text'
@@ -190,7 +190,14 @@ function describe(e: unknown): string {
 
 async function run(job: IndexJob): Promise<IndexResult> {
   try {
-    if (job.type === 'video') {
+    if (job.type === 'video' || job.type === 'audio' || job.type === 'cbr') {
+      const file = await open(job.path, 'r')
+      try {
+        const stat = await file.stat()
+        if (!stat.isFile() || stat.size === 0) throw new Error('The file is empty or is no longer a regular file.')
+      } finally {
+        await file.close()
+      }
       return { id: job.id, ok: true, pages: [], pageCount: null, title: null, thumb: false, truncated: false }
     }
     if (job.type === 'docx') return await indexDocx(job)

@@ -11,6 +11,7 @@ import {
   Images,
   Presentation,
   Video,
+  Headphones,
   type LucideIcon
 } from 'lucide-react'
 import type { DocType } from '@shared/types'
@@ -32,7 +33,9 @@ export const TYPE_COLOR: Record<DocType, string> = {
   md: '#59a87c',
   image: '#c46cc4',
   cbz: '#d0587e',
-  video: '#717fe0'
+  video: '#717fe0',
+  audio: '#347d8a',
+  cbr: '#d0587e'
 }
 
 const ICON: Record<DocType, LucideIcon> = {
@@ -51,7 +54,9 @@ const ICON: Record<DocType, LucideIcon> = {
   md: FileCode2,
   image: Image,
   cbz: Images,
-  video: Video
+  video: Video,
+  audio: Headphones,
+  cbr: Images
 }
 
 const BADGE: Partial<Record<DocType, string>> = { image: 'IMG' }

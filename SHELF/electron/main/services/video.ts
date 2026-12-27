@@ -1,7 +1,7 @@
 import { open } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { Readable } from 'node:stream'
-import { VIDEO_MIME } from '../../../shared/types'
+import { AUDIO_MIME, VIDEO_MIME } from '../../../shared/types'
 
 function videoRange(value: string, size: number): [number, number] | null {
   const match = /^bytes=(\d*)-(\d*)$/i.exec(value)
@@ -12,7 +12,8 @@ function videoRange(value: string, size: number): [number, number] | null {
 }
 
 export async function serveVideo(file: string, request: Request): Promise<Response> {
-  const mime = VIDEO_MIME[extname(file).toLowerCase()]
+  const ext = extname(file).toLowerCase()
+  const mime = VIDEO_MIME[ext] ?? AUDIO_MIME[ext]
   if (!mime) return new Response(null, { status: 404 })
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } })
@@ -40,7 +41,9 @@ export async function serveVideo(file: string, request: Request): Promise<Respon
     const stream = handle.createReadStream({ start, end })
     streaming = true
     return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, { status, headers })
+  } catch {
+    return new Response(null, { status: 404 })
   } finally {
-    if (!streaming) await handle.close()
+    if (!streaming) await handle.close().catch(() => undefined)
   }
 }

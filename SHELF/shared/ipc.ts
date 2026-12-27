@@ -4,6 +4,7 @@ import type {
   AppInfo,
   UpdateStatus,
   BackupSummary,
+  ScanIssue,
   SidecarResult,
   Bookmark,
   Collection,
@@ -105,6 +106,8 @@ export interface InvokeMap {
 
   'scan:cancel': () => void
   'scan:status': () => ScanProgress
+  'scan:issues': (offset: number) => ScanIssue[]
+  'storage:choose': () => void
 
   'docs:query': (query: DocumentQuery) => DocumentRecord[]
   /** Authors, languages and decades in the library, for the filter menu. */
@@ -237,7 +240,7 @@ export const INVOKE_CHANNELS: InvokeChannel[] = [
   'settings:get', 'settings:set', 'settings:reset', 'session:get', 'session:set',
   'study:list', 'study:save', 'study:delete', 'docs:duplicates', 'docs:hiddenDuplicates', 'docs:setDuplicatesHidden', 'docs:speechText',
   'folders:list', 'folders:pick', 'folders:add', 'folders:remove', 'folders:refresh', 'folders:refreshAll', 'folders:tree', 'folders:children', 'folders:otherFiles', 'folders:open', 'folders:excluded', 'folders:unexclude', 'folders:setSidecar',
-  'scan:cancel', 'scan:status',
+  'scan:cancel', 'scan:status', 'scan:issues', 'storage:choose',
   'docs:query', 'docs:facets', 'docs:get', 'docs:details', 'docs:favorite', 'docs:setMetadata', 'docs:writeMetadataToFile', 'docs:setMetadataMany', 'docs:writeMetadataToFiles', 'docs:remove', 'docs:reindex', 'docs:reindexAll', 'docs:opened',
   'docs:relink', 'docs:openExternal', 'docs:openWith', 'docs:showInFolder', 'docs:copyPath', 'docs:pickFiles', 'docs:addFiles',
   'docs:pdfData', 'docs:content', 'docs:epubData', 'docs:docxData', 'docs:slides', 'docs:images', 'docs:image',

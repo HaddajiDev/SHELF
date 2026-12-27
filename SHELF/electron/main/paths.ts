@@ -2,11 +2,22 @@ import { app } from 'electron'
 import { join } from 'node:path'
 import { mkdirSync } from 'node:fs'
 
+let libraryDir: string | undefined
+
+export function libraryDataDir(): string {
+  return libraryDir ?? app.getPath('userData')
+}
+
+export function setLibraryDataDir(dir: string): void {
+  libraryDir = dir
+  thumbs = null
+}
+
 let thumbs: string | null = null
 
 export function thumbsDir(): string {
   if (!thumbs) {
-    thumbs = join(app.getPath('userData'), 'thumbnails')
+    thumbs = join(libraryDataDir(), 'thumbnails')
     mkdirSync(thumbs, { recursive: true })
   }
   return thumbs

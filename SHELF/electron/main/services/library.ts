@@ -1,12 +1,12 @@
 // Library sources (folders), recursive scanning, incremental indexing and folder watching.
 import { existsSync, readdirSync, statSync, watch, type FSWatcher } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
-import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, extname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { availableParallelism } from 'node:os'
 import { getDb } from '../db/database'
 import { notifyChanged, broadcast } from '../events'
-import { pdfjsDataDir, thumbPath } from '../paths'
+import { libraryDataDir, pdfjsDataDir, thumbPath } from '../paths'
 import { recentEvents, trace, writeReport } from '../diagnostics'
 import { createGuardedFs, FsTimeoutError, withTimeout, type FsBackend, type GuardedFs } from './fsGuard'
 import { fingerprintFile, fingerprintFileAsync } from './fingerprint'
@@ -56,9 +56,12 @@ const fsBackend: FsBackend = {
   }
 }
 
-const norm = (p: string): string => resolve(p).replace(/[\\/]+$/, '')
+const norm = (p: string): string => {
+  const absolute = resolve(p)
+  return absolute === parse(absolute).root ? absolute : absolute.replace(/[\\/]+$/, '')
+}
 const lower = (p: string): string => p.toLowerCase()
-const isInside = (child: string, parent: string): boolean => lower(child).startsWith(lower(parent) + sep)
+const isInside = (child: string, parent: string): boolean => lower(child) !== lower(parent) && lower(child).startsWith(lower(parent.endsWith(sep) ? parent : parent + sep))
 const relDirOf = (root: string, file: string): string => relative(root, dirname(file)).split(sep).join('/')
 
 /** Optional types (OPTIONAL_SCAN_TYPES) that folder scans leave out with the current settings. */
@@ -602,17 +605,27 @@ export class LibraryScanner {
     const db = getDb()
     const scanStart = Date.now()
     const root = folder.path
+    const dataDir = lower(norm(libraryDataDir()))
     this.progress.phase = 'scanning'
     this.progress.currentFolder = root
     this.progress.operation = `Scanning ${folder.name}`
     this.emit(true)
 
+    const issues = new Map<string, string>()
+    const saveIssues = db.transaction(() => {
+      if (!db.prepare('SELECT 1 FROM folders WHERE id = ?').get(folder.id)) return
+      db.prepare('DELETE FROM scan_issues WHERE folder_id = ?').run(folder.id)
+      const insert = db.prepare('INSERT INTO scan_issues (folder_id, path, reason) VALUES (?, ?, ?)')
+      for (const [path, reason] of issues) insert.run(folder.id, path, reason)
+    })
     if (!existsSync(root)) {
       db.transaction(() => {
         db.prepare('UPDATE folders SET missing = 1 WHERE id = ?').run(folder.id)
         db.prepare('UPDATE documents SET missing = 1 WHERE folder_id = ?').run(folder.id)
       })()
       this.progress.failed++
+      issues.set(root, 'Library folder is unavailable.')
+      saveIssues()
       notifyChanged(['folders', 'documents'])
       return
     }
@@ -675,6 +688,7 @@ export class LibraryScanner {
       } catch (e) {
         // Inaccessible or unresponsive folder: skip it, never crash, never mark its contents missing.
         unreadable.push(dir)
+        issues.set(dir, e instanceof FsTimeoutError ? 'The folder did not respond.' : 'The folder could not be read.')
         this.progress.skipped++
         trace(`readdir failed ${dir}: ${e instanceof FsTimeoutError ? 'timeout' : ((e as NodeJS.ErrnoException).code ?? (e as Error).message)}`)
         continue
@@ -686,19 +700,28 @@ export class LibraryScanner {
           const full = join(dir, ent.name)
           if (ent.isDirectory()) {
             const n = ent.name.toLowerCase()
-            if (!n.startsWith('.') && !IGNORED_DIRS.has(n)) stack.push(full)
+            if (lower(full) === dataDir) {
+              unreadable.push(full) // Preserve existing records and keep Shelf's own data out of scans.
+            } else if (!n.startsWith('.') && !IGNORED_DIRS.has(n)) stack.push(full)
             continue
           }
           if (!ent.isFile()) continue
           const type = docTypeFor(ent.name)
-          if (!type) continue
+          if (!type) {
+            issues.set(full, 'Unsupported file format.')
+            continue
+          }
           // Photos, saved web pages and data files only when the user asked for them (Settings → Library).
           // Entries already in the library stay as they are (not "missing") while the type is turned off.
           if (optionalSkipped.has(type)) {
+            issues.set(full, 'This file type is disabled for folder scans in Settings.')
             seen.add(lower(full))
             continue
           }
-          if (excluded.has(lower(full))) continue
+          if (excluded.has(lower(full))) {
+            issues.set(full, 'Removed from the library.')
+            continue
+          }
           this.progress.discovered++
           this.progress.currentFile = ent.name
           let st
@@ -707,7 +730,8 @@ export class LibraryScanner {
             this.touch()
           } catch (e) {
             this.progress.failed++
-            if (e instanceof FsTimeoutError) seen.add(lower(full)) // state unknown: leave it as it was
+            issues.set(full, e instanceof FsTimeoutError ? 'The file did not respond.' : 'File information could not be read.')
+            seen.add(lower(full)) // state unknown: leave it as it was
             continue
           }
           const key = lower(full)
@@ -736,6 +760,7 @@ export class LibraryScanner {
       }
     }
     flush()
+    if (!this.cancelRequested) saveIssues()
     trace(`scan folder ${folder.id} listed ${JSON.stringify(this.progress)} mode=${fs.mode} unreadable=${unreadable.length}`)
 
     if (this.cancelRequested) return
@@ -908,7 +933,9 @@ export class LibraryScanner {
               ? 'A picture has no searchable text until you recognize it (OCR).'
               : cur.type === 'cbz'
                 ? 'Comic pages are pictures: their text is not searchable.'
-                : 'The document is empty.',
+                : cur.type === 'audio' || cur.type === 'video' || cur.type === 'cbr'
+                  ? 'Cataloged by file name. Content search is unavailable for this format.'
+                  : 'The document is empty.',
         r.pageCount,
         r.title,
         r.author ?? null,
@@ -1153,6 +1180,7 @@ export function watchFolder(id: number, path: string): void {
     }
     const watcher = watch(path, { recursive: true, persistent: false }, (event, filename) => {
       const name = filename ? String(filename) : ''
+      if (name && isInside(join(path, name), libraryDataDir())) return
       // React to supported files and to directory-level changes (no extension).
       if (name && extname(name) && !docTypeFor(basename(name))) return
       // Windows also reports last-access changes as "change" events — e.g. when Shelf itself lists a folder or

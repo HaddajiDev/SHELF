@@ -364,5 +364,13 @@ export const MIGRATIONS: string[] = [
   CREATE TABLE hidden_duplicates (
     document_id INTEGER PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE
   );
+  `,
+  /* 14: audio, RAR comics and scan issues. */ rebuildDocuments(",'video','audio','cbr'") + `
+  CREATE TABLE scan_issues (
+    folder_id INTEGER NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+    path TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    PRIMARY KEY (folder_id, path)
+  );
   `
 ]

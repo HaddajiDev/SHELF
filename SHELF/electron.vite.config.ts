@@ -59,6 +59,7 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'electron/main/index.ts'),
+          queries: resolve(__dirname, 'electron/main/query/worker.ts'),
           indexer: resolve(__dirname, 'electron/main/indexer/worker.ts'),
           ocr: resolve(__dirname, 'electron/main/ocr/worker.ts')
         }

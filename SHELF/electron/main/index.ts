@@ -4,7 +4,8 @@ import { extname, join, resolve, sep } from 'node:path'
 import { closeDatabase, getDb, openDatabase } from './db/database'
 import { broadcast, toast } from './events'
 import { registerIpc, setTrustedOrigin } from './ipc/register'
-import { thumbPath } from './paths'
+import { libraryDataDir, thumbPath } from './paths'
+import { applyStorageMove, loadStorageLocation } from './services/storageLocation'
 import { applyWatchSetting, scanner, stopAllWatchers } from './services/library'
 import { applyLanguage, getSettings, settleDefaultTheme, systemLocale } from './services/settings'
 import { flushSidecars } from './services/sidecar'
@@ -244,7 +245,7 @@ function registerShelfProtocol(): void {
     }
     if (url.hostname === 'video') {
       const match = /^\/(\d+)$/.exec(pathname)
-      const row = match && getDb().prepare("SELECT path FROM documents WHERE id = ? AND type = 'video' AND missing = 0")
+      const row = match && getDb().prepare("SELECT path FROM documents WHERE id = ? AND type IN ('video', 'audio') AND missing = 0")
         .get(Number(match[1])) as { path: string } | undefined
       return row ? serveVideo(row.path, request) : new Response(null, { status: 404 })
     }
@@ -263,18 +264,30 @@ function registerShelfProtocol(): void {
   })
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   app.setAppUserModelId('app.shelf.desktop')
   // Until the settings can be read (database not open yet), dialogs follow the system language.
   setLanguage(resolveLanguage('auto', systemLocale()))
   // A backup chosen in Settings → Storage is applied here, before the database is opened.
   let restored = false
   try {
-    restored = applyPendingRestore(app.getPath('userData'))
+    loadStorageLocation()
+  } catch (e) {
+    dialog.showErrorBox(tx('Shelf could not start'), (e as Error).message)
+    app.quit()
+    return
+  }
+  try {
+    restored = applyPendingRestore(libraryDataDir())
   } catch (e) {
     dialog.showErrorBox(tx('Backup not restored'), tx('The backup could not be applied: {error}', { error: (e as Error).message }) + '\n\n' + tx('Your current library was kept.'))
   }
   try {
+    try {
+      await applyStorageMove()
+    } catch (e) {
+      dialog.showErrorBox(tx('Could not change library location'), (e as Error).message)
+    }
     openDatabase()
     settleDefaultTheme()
     applyLanguage()

@@ -6,8 +6,8 @@
 
 ### Your documents. One beautiful library. 100% on your computer.
 
-A private, local-first library and reader for PDFs, e-books, Word documents and notes on Windows.<br/>
-Search inside every file, read side by side, highlight, annotate, and make it look exactly the way you like.
+A private, local-first research library for Windows and Linux.<br/>
+Search documents, read Word and PowerPoint files in their original layout, and keep books, notes, recordings, and comics together.
 
 [![Latest release](https://img.shields.io/github/v/release/MohamedChebbi123/SHELF?style=for-the-badge&label=Release&color=6c5ce7)](https://github.com/MohamedChebbi123/SHELF/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/MohamedChebbi123/SHELF/total?style=for-the-badge&color=00b894)](https://github.com/MohamedChebbi123/SHELF/releases)
@@ -34,16 +34,20 @@ Search inside every file, read side by side, highlight, annotate, and make it lo
 
 ## Why Shelf?
 
-Your files are scattered across folders: course notes, books, reports, scanned papers. Shelf turns them into
-**one searchable library** without moving, renaming or touching a single file. Point it at your folders and
-start reading.
+Point Shelf at the folders you already use for books, course notes, reports, scans, and recordings. Browse them
+in one library, search for a passage, and open the result alongside your notes. Your source files stay in their
+original folders.
+
+**New in 0.14.0:** Styled Word pages and laid-out PowerPoint slides, audio and comic cataloging, an indexing
+report, and a drive picker for library data. Library filtering and full-text search run in a background worker.
+[Changelog](SHELF/CHANGELOG.md#0140)
 
 <table>
 <tr>
 <td width="33%" valign="top">
 
 ### Find anything
-Full-text search inside **every** document, including scanned PDFs (offline OCR). Results open at the right page.
+Search filenames and indexed text, including text recognized by offline OCR. Open a matching passage at its page.
 
 </td>
 <td width="33%" valign="top">
@@ -67,21 +71,28 @@ Eleven built-in themes, live color, font and density controls, custom background
   or as one collection. Grid and list views, multi-select, and drag and drop from Explorer. Sort and filter by
   type, tag, folder, author, language or year. Shelf notices files that are added, changed or deleted, and a file
   you move or rename keeps its tags, notes and highlights.
-- **Full-text search** across the names and contents of every document. Accent- and case-insensitive, finds
+- **Full-text search** across filenames and indexed document text. Accent- and case-insensitive, finds
   plural and feminine forms (English and French, plus Spanish, Italian and German when your library has them:
   *cheval* also finds *chevaux*), suggests a correction when a misspelled word finds nothing, with phrase and
   prefix matching, Arabic support, and `author:`, `year:` and `lang:` operators.
 - **A reader for each format.**
   - **PDF:** continuous or single page, zoom, outline, clickable links, text selection
   - **EPUB:** paginated or scrolled, table of contents, fonts and spacing, right-to-left books
-  - **DOCX, Markdown** (with local images) and **plain text** (UTF-8, UTF-16, Windows-1252)
+  - **Word** (`.docx`) as styled pages with tables, lists, headers, footers and footnotes. A simple view is available if page rendering fails.
+  - **Markdown** (with local images) and **plain text** (UTF-8, UTF-16, Windows-1252)
   - **Kindle books without DRM, FictionBook, OpenDocument, RTF and saved web pages** as flowing text, with
     their pictures, headings and metadata
-  - **Spreadsheets** (`.xlsx`, CSV) as tables, and **PowerPoint** slides with their speaker notes
+  - **Spreadsheets** (`.xlsx`, CSV) as tables, and **PowerPoint** (`.pptx`) as laid-out slides with shapes, images, tables and speaker notes
   - **Pictures and comics** (`.cbz`): fit to the window, zoom, page through with the arrow keys
 - **Tabs and split view.** Browser-style tabs, restored on restart and reorderable by dragging. Read two
   documents side by side: an exam and its correction, a book and your notes.
-- **Tutorial videos.** Open a local MP4, M4V or WebM in Shelf. Press **Ctrl+\\** and choose a document for the other pane. Playback depends on the video and audio codecs in the file.
+- **Audio, video and comics.** Catalog podcasts, audiobooks, documentaries and comics alongside documents.
+  Play supported audio and video in Shelf or open them in the default app when their codecs require it.
+  Open CBR archives in your system comic reader. Find these items by filename.
+- **Indexing report.** Open **Indexing report** in the sidebar after a scan to see paths and reasons for skipped,
+  missing or unreadable files.
+- **Choose library storage.** In **Settings → Storage**, choose a drive or folder. On restart, Shelf copies the
+  database, thumbnails and backgrounds into a `Shelf Library` folder there and keeps the previous copy.
 - **Study sessions.** Save open tabs and their split layout under a name from **Study sessions** in the sidebar.
 - **Duplicate finder.** Compare file contents, review matching paths, and hide or restore copies in your library. Shelf keeps their files and annotations.
 - **Batch OCR.** Select PDFs or pictures in the library and choose **Batch OCR** to queue them with one language and quality preset.
@@ -112,7 +123,7 @@ Eleven built-in themes, live color, font and density controls, custom background
 <table>
 <tr>
 <td align="center"><b>Split view</b><br/><img src="SHELF/docs/screenshots/split-view.png" alt="Two documents side by side" /></td>
-<td align="center"><b>Search everything</b><br/><img src="SHELF/docs/screenshots/search.png" alt="Search across all documents" /></td>
+<td align="center"><b>Library search</b><br/><img src="SHELF/docs/screenshots/search.png" alt="Library search results" /></td>
 </tr>
 <tr>
 <td align="center"><b>EPUB reader</b><br/><img src="SHELF/docs/screenshots/epub-reader.png" alt="EPUB reader" /></td>
@@ -128,11 +139,11 @@ Eleven built-in themes, live color, font and density controls, custom background
 
 ## Supported formats
 
-| Format | Read | Search | Highlights | Notes |
+| Format | Open | Content search | Highlights | Notes |
 | --- | :---: | :---: | :---: | --- |
 | PDF (`.pdf`) | ✓ | ✓ + OCR | ✓ | Password-protected PDFs open after you enter the password, but their text is not searchable |
 | EPUB (`.epub`) | ✓ | ✓ | ✓ | DRM-protected books cannot be opened |
-| Word (`.docx`) | ✓ | ✓ | — | Legacy `.doc` is not supported |
+| Word (`.docx`) | ✓ | ✓ | — | Styled pages with a simple-view fallback |
 | Markdown (`.md`, `.markdown`) | ✓ | ✓ | — | Remote images are never loaded |
 | Text (`.txt`) | ✓ | ✓ | — | UTF-8, UTF-16, Windows-1252 |
 | Kindle (`.mobi`, `.azw3`, `.azw`) | ✓ | ✓ | — | Books with DRM cannot be opened |
@@ -144,7 +155,10 @@ Eleven built-in themes, live color, font and density controls, custom background
 | CSV (`.csv`, `.tsv`) | ✓ | ✓ | — | Not included in folder scans unless you turn it on |
 | PowerPoint (`.pptx`) | ✓ | ✓ | — | Slides as laid out (shapes, text, tables, pictures, SmartArt) with speaker notes; charts as placeholders, no animations |
 | Pictures (`.jpg`, `.png`, `.gif`, `.webp`, `.bmp`, `.tif`) | ✓ | after OCR | — | Not included in folder scans unless you turn it on |
-| Comic (`.cbz`) | ✓ | — | — | `.cbr` is not supported |
+| Comic (`.cbz`) | ✓ | — | — | Page through images in Shelf |
+| Comic (`.cbr`) | Default app | — | — | Requires an installed comic reader |
+| Audio (`.mp3`, `.flac`, `.m4a`, `.m4b`, `.ogg`, `.opus`, `.wav`) | ✓ | — | — | Playback depends on the codec |
+| Video (`.mp4`, `.m4v`, `.webm`, `.mkv`) | ✓ | — | — | Playback depends on the video and audio codecs |
 
 Long sheets show their first 5,000 rows; every row is searchable. Web pages, CSV files and pictures are often
 not documents you want in your library, so folder scans skip them until you turn them on in *Settings → Library*.
@@ -158,8 +172,9 @@ You can always open or drop them one by one.
 - **Updates (optional, off by default).** In *Settings → Updates* you can turn on automatic update checks or
   click *Check now*. Shelf then asks GitHub whether a newer release exists, and sends nothing about you or your
   library. On Windows the new installer is downloaded, its SHA-512 checksum is verified, and it is installed when
-  you quit or click *Restart now*. The Linux AppImage updates itself the same way. With the `.deb` and `.rpm`
-  packages, Shelf only tells you and opens the download page. Shelf never installs an older version.
+  you quit or click *Restart now*. The Linux AppImage updates itself the same way. On supported `.deb` systems,
+  use **Download**, then **Install and restart** and authorize installation through the system prompt. The
+  `.rpm` package uses the release download page. Shelf never installs an older version.
 - Your documents are **read, not changed**. Shelf never moves, renames or deletes them. Removing a folder or
   document from Shelf leaves the original file untouched. Shelf writes in your folders only when you ask it to:
   - the optional `.shelf.json` tag file, for folders where you turn it on. Shelf never overwrites or deletes a
@@ -169,8 +184,8 @@ You can always open or drop them one by one.
     front of it. For EPUB and Word
     files, only the metadata part of the file changes. The new file is checked before it replaces the original;
     if anything fails, the original is left as it was.
-- The library index, thumbnails, highlights and settings are stored in `%APPDATA%\Shelf` on Windows and
-  `~/.config/Shelf` on Linux.
+- Shelf stores library data in `%APPDATA%\Shelf` on Windows or `~/.config/Shelf` on Linux by default.
+  **Settings → Storage** shows the active database path and lets you choose a different location.
 - Every non-local request is blocked by the app itself. OCR language data is bundled or installed from a file
   you choose.
 - Web and email links inside documents are never opened inside Shelf. Clicking one shows the full address and
@@ -191,7 +206,7 @@ Download the file for your system from the **[latest release](https://github.com
 > If Windows SmartScreen shows **"Windows protected your PC"**, click **More info → Run anyway** if you trust the
 > download. The release notes say whether that version's installer is code-signed.
 
-Uninstalling (Settings → Apps) keeps your library data in `%APPDATA%\Shelf`; delete that folder to remove it too.
+Uninstalling (Settings → Apps) keeps your library data. The default location is `%APPDATA%\Shelf`.
 
 ### Linux (64-bit)
 
@@ -218,7 +233,7 @@ file associations by itself.
 > without it (Shelf's own protections still apply). The `.deb` installs a rule that allows the sandbox: prefer it
 > on Ubuntu.
 
-Library data is kept in `~/.config/Shelf`.
+The default library data location is `~/.config/Shelf`.
 
 ### Updating and moving to a new computer
 
@@ -231,9 +246,10 @@ Library data is kept in `~/.config/Shelf`.
 
 <br/>
 
-If a library scan seems stuck, Shelf records what it was waiting on in
-`%APPDATA%\Shelf\logs\diagnostics.log` (local only; nothing is sent anywhere). Attaching that file to a bug
-report helps a lot. It contains file paths from your library, so review it first.
+After a scan, open **Indexing report** in the sidebar to identify skipped, missing or unreadable files.
+If a scan seems stuck, Shelf records diagnostics in `%APPDATA%\Shelf\logs\diagnostics.log` on Windows or
+`~/.config/Shelf/logs/diagnostics.log` on Linux. When filing a bug, include your Shelf version, OS, and steps
+to reproduce it. Review the log for private file paths before attaching it.
 
 </details>
 
@@ -245,9 +261,10 @@ report helps a lot. It contains file paths from your library, so review it first
 - A PDF highlight can span up to 50 loaded pages. OCR 2.0 adds selectable text and highlights to scanned PDFs and pictures. Older OCR results remain searchable. Reprocess their pages to add word positions. Select native PDF text and OCR text separately when both appear on one page.
 - Password-protected PDFs can be read, but Shelf does not save the password, so their text is not indexed for
   search.
-- DRM-protected EPUB and Kindle books, `.doc`, `.xls`, `.ppt`, `.ods`, `.odp`, `.cbr` and other formats are not
-  supported. Kindle, FictionBook, OpenDocument, RTF, web pages, spreadsheets and slides are shown as flowing text:
-  page layout, fonts and colors, formulas, charts and animations are not reproduced.
+- Legacy Office files (`.doc`, `.xls`, `.ppt`), OpenDocument spreadsheets and presentations, and DRM-protected
+  EPUB and Kindle books are unsupported.
+- Word layout can differ from Microsoft Word. PowerPoint charts appear as placeholders, and animations are unavailable.
+- Audio, video and comics are cataloged by filename. Their contents are outside full-text search.
 - Files with identical content at different paths are imported as separate documents.
 - A moved or renamed file is recognized only when it stays inside your library folders and exactly one old entry
   matches it. Otherwise it appears as a new document, and the old entry (shown as missing) can be relinked.
@@ -335,6 +352,7 @@ electron/
     services/           library (folders, scanner, indexing queue, watcher), documents, search (FTS5),
                         organize, annotations, ocr, stats, content, settings, appearance
     indexer/            worker thread: text extraction (pdf.js, mammoth, EPUB), thumbnails/covers
+    query/              read-only worker thread: library filtering, full-text search, passages
     formats/            converters to HTML + text: web pages, ODT, RTF, FB2, Kindle, CSV/XLSX, PPTX; pictures and comics
     ocr/worker.ts       worker thread: page rendering + Tesseract recognition
   preload/index.ts      narrow contextBridge API with a fixed channel whitelist

@@ -5,13 +5,15 @@ import { join } from 'node:path'
 import { t as tx } from '../../../shared/i18n'
 import { MIGRATIONS } from './migrations'
 
-let db: Database.Database | null = null
+import { currentDatabase, registerFunctions, setDatabase } from './connection'
+export { getDb } from './connection'
 
 export function dbPath(): string {
   return join(libraryDataDir(), 'shelf.db')
 }
 
 export function openDatabase(): Database.Database {
+  const db = currentDatabase()
   if (db) return db
   const instance = new Database(dbPath())
   instance.pragma('journal_mode = WAL')
@@ -20,31 +22,12 @@ export function openDatabase(): Database.Database {
   instance.pragma('busy_timeout = 5000')
   registerFunctions(instance)
   migrate(instance)
-  db = instance
+  setDatabase(instance)
   return instance
 }
 
-export function openQueryDatabase(path: string): void {
-  const instance = new Database(path, { readonly: true, fileMustExist: true })
-  instance.pragma('busy_timeout = 5000')
-  registerFunctions(instance)
-  db = instance
-}
-
-/** SQL functions Shelf's queries use. */
-export function registerFunctions(instance: Database.Database): void {
-  // Sort key that ignores case and accents ("Émile" sorts with "Emile"; NOCASE only folds ASCII).
-  instance.function('fold', { deterministic: true }, (s: unknown) =>
-    typeof s === 'string' ? s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() : s
-  )
-}
-
-export function getDb(): Database.Database {
-  if (!db) throw new Error('Database is not open')
-  return db
-}
-
 export function closeDatabase(): void {
+  const db = currentDatabase()
   if (!db) return
   try {
     db.pragma('wal_checkpoint(TRUNCATE)')
@@ -52,7 +35,7 @@ export function closeDatabase(): void {
     /* ignore */
   }
   db.close()
-  db = null
+  setDatabase(null)
 }
 
 /**

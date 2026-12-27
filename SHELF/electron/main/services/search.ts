@@ -1,5 +1,5 @@
 // Local full-text search over SQLite FTS5, combined with filename matching.
-import { getDb } from '../db/database'
+import { getDb } from '../db/connection'
 import { AUTHOR, LANG_KEY, YEAR, getDocuments, likeEscape } from './documents'
 import { languageKey, type AnnotationSearchHit, type DocumentRecord, type PassageResults, type SearchHit, type SearchPassage, type SearchQuery, type SearchResponse } from '../../../shared/types'
 import type Database from 'better-sqlite3'

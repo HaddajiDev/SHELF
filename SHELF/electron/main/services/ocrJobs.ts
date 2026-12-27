@@ -1,5 +1,5 @@
 // Persistence for OCR jobs (one per document). The pipeline itself lives in ocr.ts.
-import { getDb } from '../db/database'
+import { getDb } from '../db/connection'
 import { t as tx } from '../../../shared/i18n'
 import type { OcrJob, OcrPageState, OcrStatus } from '../../../shared/types'
 

@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from 'node:fs'
-import { getDb } from '../db/database'
-import { thumbPath } from '../paths'
+import { getDb } from '../db/connection'
+import { dirname, join } from 'node:path'
 import { getOcrJob } from './ocrJobs'
 import type {
   DocType,
@@ -369,7 +369,7 @@ export function removeDocuments(ids: number[]): void {
 }
 
 export function removeThumb(id: number): void {
-  const p = thumbPath(id)
+  const p = join(dirname(getDb().name), 'thumbnails', id + '.jpg')
   if (existsSync(p)) rmSync(p, { force: true })
 }
 

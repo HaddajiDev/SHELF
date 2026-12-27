@@ -2,6 +2,12 @@
 
 All notable changes to Shelf. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 0.14.1
+
+### Fixed
+
+- The installed app can load the library and run searches. The background query worker no longer imports Electron's main-process API.
+
 ## 0.14.0
 
 ### Added

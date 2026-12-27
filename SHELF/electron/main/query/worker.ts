@@ -1,6 +1,6 @@
 import { parentPort, workerData } from 'node:worker_threads'
 import { setLanguage } from '../../../shared/i18n'
-import { getDb, openQueryDatabase } from '../db/database'
+import { getDb, openQueryDatabase } from '../db/connection'
 import { queryDocuments } from '../services/documents'
 import { search, searchPassages } from '../services/search'
 import type { QueryReply, QueryRequest } from './protocol'
